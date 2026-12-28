@@ -408,8 +408,9 @@
       pointer-events: none;
       overflow: hidden;
       z-index: 2;
+      display: none;
     }
-    .frame-overlay img {
+    .frame-overlay canvas {
       position: absolute;
       left: 0;
       width: 100%;
@@ -417,8 +418,8 @@
       object-fit: cover;
       display: block;
     }
-    .frame-overlay.top img { top: 0; }
-    .frame-overlay.bottom img { top: -100%; }
+    .frame-overlay.top canvas { top: 0; }
+    .frame-overlay.bottom canvas { top: -100%; }
     .countdown {
       position: absolute;
       inset: 0;
@@ -442,8 +443,8 @@
       min-height: 0;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-rows: repeat(2, 1fr);
+      gap: 12px;
     }
     .shot-slot {
       border-radius: 12px;
@@ -453,7 +454,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--muted);
       cursor: pointer;
@@ -548,12 +549,12 @@
           <div class="kiosk-badge">● LIVE PHOTO BOOTH</div>
           <h1 class="hero-title">선생님과 함께<br>오늘의 <span>인생2컷</span></h1>
           <div class="hero-sub">
-            프레임을 고르고 3초 연속 6컷을 촬영한 뒤,<br>
+            프레임을 고르고 3초 연속 4컷을 촬영한 뒤,<br>
             가장 잘 나온 2컷을 골라 QR로 바로 저장하세요.
           </div>
           <div class="intro-steps">
             <div class="intro-step-box"><b>01</b>프레임 선택</div>
-            <div class="intro-step-box"><b>02</b>6컷 연속 촬영</div>
+            <div class="intro-step-box"><b>02</b>4컷 연속 촬영</div>
             <div class="intro-step-box"><b>03</b>스티커 & 필터</div>
             <div class="intro-step-box"><b>04</b>QR 즉시 저장</div>
           </div>
@@ -597,20 +598,20 @@
           <div class="video-box">
             <video id="video" autoplay playsinline muted></video>
             <div class="frame-overlay top" id="frameOverlay">
-              <img id="frameOverlayImg" src="" alt="" />
+              <canvas id="frameOverlayCanvas"></canvas>
             </div>
             <div class="countdown" id="countdown">3</div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;">
             <div style="display:flex;gap:10px;">
-              <button class="btn" id="btnStartBurst" onclick="startBurstShoot()">3초 연속 6컷 촬영 시작</button>
+              <button class="btn" id="btnStartBurst" onclick="startBurstShoot()">3초 연속 4컷 촬영 시작</button>
               <button class="btn secondary" onclick="goToStep('frame')">프레임 변경</button>
             </div>
             <div class="status-msg" id="shootStatus">카메라 준비 후 촬영 버튼을 눌러주세요.</div>
           </div>
         </div>
         <div class="cam-right">
-          <div style="font-weight:900;margin-bottom:10px;font-size:15px;">촬영된 6컷 (마음에 드는 2컷 클릭)</div>
+          <div style="font-weight:900;margin-bottom:10px;font-size:15px;">촬영된 4컷 (마음에 드는 2컷 클릭)</div>
           <div class="shots-grid" id="shotsGrid"></div>
           <div style="margin-top:12px;">
             <button class="btn white" style="width:100%;" id="btnToDeco" disabled onclick="prepareDecorate()">선택한 2컷으로 꾸미기 →</button>
@@ -712,9 +713,82 @@
       stream: null
     };
 
+    // 프레임 이미지의 흰색 배경을 자동으로 투명 처리해 캐싱
+    const processedFrameCache = {};
+
     function getFrameSrc(frame) {
       if (!frame || !frame.file) return '';
       return frame.file;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    // 흰색(또는 거의 흰색) 배경 픽셀을 투명(alpha=0)으로 자동 변환하는 함수
+    async function getTransparentFrameCanvas(src) {
+      if (!src) return null;
+      if (processedFrameCache[src]) return processedFrameCache[src];
+
+      const img = await loadImage(src);
+      if (!img) return null;
+
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      try {
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const d = imgData.data;
+        // 흰색(R, G, B 모두 238 이상)이면 투명 처리
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r >= 238 && g >= 238 && b >= 238) {
+            d[i + 3] = 0;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch (e) {
+        // 만약 보안상 픽셀 접근이 막히면 원본 그대로 사용
+      }
+
+      processedFrameCache[src] = c;
+      return c;
+    }
+
+    async function updateFrameOverlay(half) {
+      const overlay = document.getElementById('frameOverlay');
+      const oCanvas = document.getElementById('frameOverlayCanvas');
+      const src = getFrameSrc(state.selectedFrame);
+
+      if (!src) {
+        overlay.style.display = 'none';
+        return;
+      }
+
+      const tCanvas = await getTransparentFrameCanvas(src);
+      if (!tCanvas) {
+        overlay.style.display = 'none';
+        return;
+      }
+
+      if (oCanvas.width !== tCanvas.width || oCanvas.height !== tCanvas.height) {
+        oCanvas.width = tCanvas.width;
+        oCanvas.height = tCanvas.height;
+      }
+      const oCtx = oCanvas.getContext('2d');
+      oCtx.clearRect(0, 0, oCanvas.width, oCanvas.height);
+      oCtx.drawImage(tCanvas, 0, 0);
+
+      overlay.style.display = 'block';
+      overlay.className = 'frame-overlay ' + (half === 'bottom' ? 'bottom' : 'top');
     }
 
     function goToStep(step) {
@@ -833,22 +907,6 @@
       }
     }
 
-    function updateFrameOverlay(half) {
-      const overlay = document.getElementById('frameOverlay');
-      const img = document.getElementById('frameOverlayImg');
-      const src = getFrameSrc(state.selectedFrame);
-
-      if (!src) {
-        overlay.style.display = 'none';
-        return;
-      }
-      overlay.style.display = 'block';
-      overlay.className = 'frame-overlay ' + (half === 'bottom' ? 'bottom' : 'top');
-      if (img.getAttribute('src') !== src) {
-        img.src = src;
-      }
-    }
-
     async function initCamera() {
       const status = document.getElementById('shootStatus');
       const video = document.getElementById('video');
@@ -879,7 +937,7 @@
           };
         });
 
-        status.textContent = '준비 완료! 1~3컷(위), 4~6컷(아래) 프레임으로 촬영됩니다.';
+        status.textContent = '준비 완료! 1~2컷(위), 3~4컷(아래) 프레임으로 촬영됩니다.';
       } catch (e) {
         status.textContent = `카메라 오류(${e.name}): ${e.message}`;
       }
@@ -912,16 +970,16 @@
       const ctx = capCanvas.getContext('2d');
 
       const frameSrc = getFrameSrc(state.selectedFrame);
-      const frameImg = frameSrc ? await loadImage(frameSrc) : null;
+      const tFrameCanvas = frameSrc ? await getTransparentFrameCanvas(frameSrc) : null;
 
-      for (let i = 1; i <= 6; i++) {
-        const isBottom = i > 3;
-        updateFrameOverlay(isBottom ? 'bottom' : 'top');
+      for (let i = 1; i <= 4; i++) {
+        const isBottom = i > 2; // 1~2컷: 위쪽 프레임, 3~4컷: 아래쪽 프레임
+        await updateFrameOverlay(isBottom ? 'bottom' : 'top');
 
         for (let c = 3; c >= 1; c--) {
           cd.style.display = 'flex';
           cd.textContent = c;
-          status.textContent = `${i}/6컷 (${isBottom ? '아래' : '위'} 프레임) 준비 중... (${c})`;
+          status.textContent = `${i}/4컷 (${isBottom ? '아래' : '위'} 프레임) 준비 중... (${c})`;
           await sleep(1000);
         }
         cd.style.display = 'none';
@@ -933,11 +991,11 @@
         ctx.restore();
 
         const rawShotUrl = capCanvas.toDataURL('image/jpeg', 0.9);
-        if (frameImg) {
-          const sy = isBottom ? frameImg.height / 2 : 0;
+        if (tFrameCanvas) {
+          const sy = isBottom ? tFrameCanvas.height / 2 : 0;
           ctx.drawImage(
-            frameImg,
-            0, sy, frameImg.width, frameImg.height / 2,
+            tFrameCanvas,
+            0, sy, tFrameCanvas.width, tFrameCanvas.height / 2,
             0, 0, capCanvas.width, capCanvas.height
           );
         }
@@ -953,15 +1011,15 @@
         renderShots();
       }
 
-      updateFrameOverlay('top');
-      status.textContent = '6컷 촬영 완료! 위 컷(1~3)과 아래 컷(4~6) 중 마음에 드는 2컷을 고르세요.';
+      await updateFrameOverlay('top');
+      status.textContent = '4컷 촬영 완료! 위 컷(1~2)과 아래 컷(3~4) 중 마음에 드는 2컷을 고르세요.';
       btn.disabled = false;
     }
 
     function renderShots() {
       const grid = document.getElementById('shotsGrid');
       grid.innerHTML = '';
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 4; i++) {
         const slot = document.createElement('div');
         const pickedPos = state.pickedIndices.indexOf(i);
         slot.className = 'shot-slot' + (pickedPos !== -1 ? ' picked' : '');
@@ -978,7 +1036,7 @@
           }
           slot.onclick = () => togglePickShot(i);
         } else {
-          slot.textContent = i < 3 ? `${i + 1}컷 (위)` : `${i + 1}컷 (아래)`;
+          slot.textContent = i < 2 ? `${i + 1}컷 (위)` : `${i + 1}컷 (아래)`;
         }
         grid.appendChild(slot);
       }
@@ -1056,15 +1114,6 @@
       renderFinalCanvas();
     }
 
-    function loadImage(src) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-    }
-
     async function renderFinalCanvas() {
       const canvas = document.getElementById('finalCanvas');
       const ctx = canvas.getContext('2d');
@@ -1094,9 +1143,9 @@
 
       const frameSrc = getFrameSrc(frame);
       if (frameSrc) {
-        const fImg = await loadImage(frameSrc);
-        if (fImg) {
-          ctx.drawImage(fImg, 0, 0, fImg.width, fImg.height, 0, 0, W, H);
+        const tFrameCanvas = await getTransparentFrameCanvas(frameSrc);
+        if (tFrameCanvas) {
+          ctx.drawImage(tFrameCanvas, 0, 0, tFrameCanvas.width, tFrameCanvas.height, 0, 0, W, H);
         }
       }
 
