@@ -402,6 +402,23 @@
       object-fit: cover;
       transform: scaleX(-1);
     }
+    .frame-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .frame-overlay img {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      object-fit: cover;
+      display: block;
+    }
+    .frame-overlay.top img { top: 0; }
+    .frame-overlay.bottom img { top: -100%; }
     .countdown {
       position: absolute;
       inset: 0;
@@ -413,6 +430,7 @@
       color: #fff;
       text-shadow: 0 8px 32px rgba(0,0,0,0.75);
       background: rgba(0,0,0,0.28);
+      z-index: 3;
     }
     .cam-right {
       display: flex;
@@ -578,6 +596,9 @@
         <div class="cam-left">
           <div class="video-box">
             <video id="video" autoplay playsinline muted></video>
+            <div class="frame-overlay top" id="frameOverlay">
+              <img id="frameOverlayImg" src="" alt="" />
+            </div>
             <div class="countdown" id="countdown">3</div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;">
@@ -710,6 +731,7 @@
         renderSelectedPreview();
       } else if (step === 'shoot') {
         initCamera();
+        updateFrameOverlay('top');
         renderShots();
       } else if (step === 'decorate') {
         startDecoTimer();
@@ -811,6 +833,22 @@
       }
     }
 
+    function updateFrameOverlay(half) {
+      const overlay = document.getElementById('frameOverlay');
+      const img = document.getElementById('frameOverlayImg');
+      const src = getFrameSrc(state.selectedFrame);
+
+      if (!src) {
+        overlay.style.display = 'none';
+        return;
+      }
+      overlay.style.display = 'block';
+      overlay.className = 'frame-overlay ' + (half === 'bottom' ? 'bottom' : 'top');
+      if (img.getAttribute('src') !== src) {
+        img.src = src;
+      }
+    }
+
     async function initCamera() {
       const status = document.getElementById('shootStatus');
       const video = document.getElementById('video');
@@ -841,7 +879,7 @@
           };
         });
 
-        status.textContent = '준비 완료! 3초 간격으로 6컷이 촬영됩니다.';
+        status.textContent = '준비 완료! 1~3컷(위), 4~6컷(아래) 프레임으로 촬영됩니다.';
       } catch (e) {
         status.textContent = `카메라 오류(${e.name}): ${e.message}`;
       }
@@ -869,15 +907,21 @@
       renderShots();
 
       const capCanvas = document.createElement('canvas');
-      capCanvas.width = 960;
-      capCanvas.height = 720;
+      capCanvas.width = 722;
+      capCanvas.height = 675;
       const ctx = capCanvas.getContext('2d');
 
+      const frameSrc = getFrameSrc(state.selectedFrame);
+      const frameImg = frameSrc ? await loadImage(frameSrc) : null;
+
       for (let i = 1; i <= 6; i++) {
+        const isBottom = i > 3;
+        updateFrameOverlay(isBottom ? 'bottom' : 'top');
+
         for (let c = 3; c >= 1; c--) {
           cd.style.display = 'flex';
           cd.textContent = c;
-          status.textContent = `${i}/6컷 촬영 준비 중... (${c})`;
+          status.textContent = `${i}/6컷 (${isBottom ? '아래' : '위'} 프레임) 준비 중... (${c})`;
           await sleep(1000);
         }
         cd.style.display = 'none';
@@ -885,17 +929,32 @@
         ctx.save();
         ctx.translate(capCanvas.width, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(video, 0, 0, capCanvas.width, capCanvas.height);
+        drawCover(ctx, video, 0, 0, capCanvas.width, capCanvas.height);
         ctx.restore();
 
-        state.shots.push(capCanvas.toDataURL('image/jpeg', 0.9));
+        const rawShotUrl = capCanvas.toDataURL('image/jpeg', 0.9);
+        if (frameImg) {
+          const sy = isBottom ? frameImg.height / 2 : 0;
+          ctx.drawImage(
+            frameImg,
+            0, sy, frameImg.width, frameImg.height / 2,
+            0, 0, capCanvas.width, capCanvas.height
+          );
+        }
+
+        state.shots.push({
+          raw: rawShotUrl,
+          preview: capCanvas.toDataURL('image/jpeg', 0.9)
+        });
+
         if (state.pickedIndices.length < 2) {
           state.pickedIndices.push(i - 1);
         }
         renderShots();
       }
 
-      status.textContent = '6컷 촬영 완료! 마음에 드는 2컷을 눌러 위/아래 컷을 바꿔보세요.';
+      updateFrameOverlay('top');
+      status.textContent = '6컷 촬영 완료! 위 컷(1~3)과 아래 컷(4~6) 중 마음에 드는 2컷을 고르세요.';
       btn.disabled = false;
     }
 
@@ -909,7 +968,7 @@
 
         if (state.shots[i]) {
           const img = document.createElement('img');
-          img.src = state.shots[i];
+          img.src = state.shots[i].preview || state.shots[i];
           slot.appendChild(img);
           if (pickedPos !== -1) {
             const badge = document.createElement('div');
@@ -919,7 +978,7 @@
           }
           slot.onclick = () => togglePickShot(i);
         } else {
-          slot.textContent = `${i + 1}컷 대기`;
+          slot.textContent = i < 3 ? `${i + 1}컷 (위)` : `${i + 1}컷 (아래)`;
         }
         grid.appendChild(slot);
       }
@@ -1000,31 +1059,10 @@
     function loadImage(src) {
       return new Promise((resolve) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => resolve(null);
         img.src = src;
       });
-    }
-
-    function getContentWidth(img) {
-      try {
-        const tmp = document.createElement('canvas');
-        tmp.width = img.width;
-        tmp.height = img.height;
-        const tctx = tmp.getContext('2d');
-        tctx.drawImage(img, 0, 0);
-        const data = tctx.getImageData(0, 0, img.width, 10).data;
-
-        for (let x = img.width - 1; x >= 0; x--) {
-          const idx = x * 4;
-          const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-          if (a > 10 && !(r > 240 && g > 240 && b > 240)) {
-            return x + 1;
-          }
-        }
-      } catch (e) {}
-      return img.width;
     }
 
     async function renderFinalCanvas() {
@@ -1038,40 +1076,29 @@
       ctx.fillStyle = frame.style === 'white' ? '#ffffff' : '#111111';
       ctx.fillRect(0, 0, W, H);
 
-      const pad = 42;
-      const gap = 36;
-      const slotH = (H - pad * 2 - gap - 60) / 2;
-      const slotW = W - pad * 2;
-
       const picks = [state.shots[state.pickedIndices[0]], state.shots[state.pickedIndices[1]]];
       for (let i = 0; i < 2; i++) {
-        const y = pad + i * (slotH + gap);
-        ctx.fillStyle = '#eae6dd';
-        ctx.fillRect(pad, y, slotW, slotH);
-
-        if (picks[i]) {
-          const img = await loadImage(picks[i]);
+        const y = i * (H / 2);
+        const shotData = picks[i];
+        const rawSrc = shotData ? (shotData.raw || shotData) : null;
+        if (rawSrc) {
+          const img = await loadImage(rawSrc);
           if (img) {
             ctx.save();
             ctx.filter = state.filter.css;
-            drawCover(ctx, img, pad, y, slotW, slotH);
+            drawCover(ctx, img, 0, y, W, H / 2);
             ctx.restore();
           }
         }
       }
 
       const frameSrc = getFrameSrc(frame);
-      if (frameSrc && frameSrc.toLowerCase().endsWith('.png')) {
+      if (frameSrc) {
         const fImg = await loadImage(frameSrc);
         if (fImg) {
-          const cropW = getContentWidth(fImg);
-          ctx.drawImage(fImg, 0, 0, cropW, fImg.height, 0, 0, W, H);
+          ctx.drawImage(fImg, 0, 0, fImg.width, fImg.height, 0, 0, W, H);
         }
       }
-
-      ctx.fillStyle = frame.style === 'white' ? '#111111' : '#ffffff';
-      ctx.font = '800 24px "Noto Sans KR", sans-serif';
-      ctx.fillText(`${frame.grade} · ${frame.subject} · ${frame.teacher}`, pad, H - 22);
 
       ctx.font = '76px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
       ctx.textAlign = 'center';
