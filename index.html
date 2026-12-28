@@ -412,14 +412,12 @@
     }
     .frame-overlay canvas {
       position: absolute;
-      left: 0;
+      inset: 0;
       width: 100%;
-      height: 200%;
+      height: 100%;
       object-fit: cover;
       display: block;
     }
-    .frame-overlay.top canvas { top: 0; }
-    .frame-overlay.bottom canvas { top: -100%; }
     .countdown {
       position: absolute;
       inset: 0;
@@ -779,13 +777,15 @@
         return;
       }
 
-      if (oCanvas.width !== tCanvas.width || oCanvas.height !== tCanvas.height) {
+      const halfH = Math.floor(tCanvas.height / 2);
+      if (oCanvas.width !== tCanvas.width || oCanvas.height !== halfH) {
         oCanvas.width = tCanvas.width;
-        oCanvas.height = tCanvas.height;
+        oCanvas.height = halfH;
       }
       const oCtx = oCanvas.getContext('2d');
       oCtx.clearRect(0, 0, oCanvas.width, oCanvas.height);
-      oCtx.drawImage(tCanvas, 0, 0);
+      const sy = half === 'bottom' ? halfH : 0;
+      oCtx.drawImage(tCanvas, 0, sy, tCanvas.width, halfH, 0, 0, oCanvas.width, oCanvas.height);
 
       overlay.style.display = 'block';
       overlay.className = 'frame-overlay ' + (half === 'bottom' ? 'bottom' : 'top');
@@ -1162,7 +1162,10 @@
     }
 
     function drawCover(ctx, img, x, y, w, h) {
-      const ir = img.width / img.height;
+      const iw = img.videoWidth || img.naturalWidth || img.width;
+      const ih = img.videoHeight || img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      const ir = iw / ih;
       const sr = w / h;
       let dw, dh, dx, dy;
       if (ir > sr) {
