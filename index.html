@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학교 포토부스</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --bg-soft: #15151a;
+      --card: #1a1a21;
+      --card-elev: #22222b;
+      --ink: #f7f7fa;
+      --muted: #9b9ba8;
+      --line: #2f2f3b;
+      --accent: #ff4f87;
+      --accent-2: #7c5cff;
+      --white-btn: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Pretendard", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% 15%, rgba(255, 79, 135, 0.16), transparent 60%),
+        radial-gradient(800px 500px at 88% 85%, rgba(124, 92, 255, 0.18), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    .app {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 28px 22px;
+    }
+
+    /* 상단 헤더 바 */
+    header {
+      height: 60px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 22px;
+      margin-bottom: 16px;
+      background: rgba(26, 26, 33, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+    }
+    .stepper {
+      display: flex;
+      gap: 8px;
+    }
+    .step-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .step-pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 16px rgba(255, 79, 135, 0.35);
+    }
+
+    /* 패널 공통: 남은 화면 전체 채우기 */
+    .panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      background: rgba(26, 26, 33, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 28px 34px;
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+    .panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 버튼 스타일 */
+    .btn {
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      padding: 14px 26px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+      box-shadow: 0 8px 24px rgba(255, 79, 135, 0.28);
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(255, 79, 135, 0.4);
+    }
+    .btn.white {
+      background: #fff;
+      color: #111;
+      box-shadow: 0 8px 24px rgba(255,255,255,0.12);
+    }
+    .btn.secondary {
+      background: var(--card-elev);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* 1. 시작 화면 (인생네컷 키오스크 2단 풀스크린) */
+    .intro-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+      padding: 0 24px;
+    }
+    .kiosk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 79, 135, 0.14);
+      border: 1px solid rgba(255, 79, 135, 0.35);
+      color: #ff8fb3;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 18px;
+    }
+    .hero-title {
+      font-size: clamp(42px, 4.4vw, 68px);
+      font-weight: 900;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+    }
+    .hero-title span {
+      background: linear-gradient(135deg, #ff7aa6, #9f87ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .intro-steps {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+    .intro-step-box {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      font-size: 14px;
+      font-weight: 700;
+      color: #e4e4ec;
+    }
+    .intro-step-box b {
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .hero-cta {
+      padding: 20px 44px;
+      font-size: 20px;
+      border-radius: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    /* 우측 네컷 프레임 목업 연출 */
+    .mockup-stage {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .photo-strip {
+      width: 240px;
+      padding: 14px 14px 20px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 28px 60px rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #111;
+    }
+    .photo-strip.dark {
+      background: #141418;
+      border: 1px solid #333340;
+      color: #fff;
+    }
+    .photo-strip.back {
+      position: absolute;
+      transform: translate(-110px, 18px) rotate(-10deg) scale(0.92);
+      opacity: 0.82;
+    }
+    .photo-strip.front {
+      position: relative;
+      z-index: 2;
+      transform: translate(45px, -8px) rotate(6deg);
+    }
+    .strip-shot {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      background: linear-gradient(135deg, #2a2a38, #1c1c26);
+    }
+    .strip-shot.pink {
+      background: linear-gradient(135deg, #ffd1e1, #e8dcff);
+    }
+    .strip-shot.blue {
+      background: linear-gradient(135deg, #cfe9ff, #e7d9ff);
+    }
+    .strip-label {
+      margin-top: 4px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      opacity: 0.85;
+    }
+
+    /* 2. 프레임 선택 */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: #111;
+      border-color: #fff;
+    }
+    .frame-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+    }
+    .frame-grid {
+      overflow-y: auto;
+      padding-right: 6px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 16px;
+      align-content: start;
+    }
+    .frame-card {
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      background: var(--bg-soft);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .frame-card:hover { transform: translateY(-3px); }
+    .frame-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 79, 135, 0.25);
+    }
+    .frame-thumb {
+      width: 100%;
+      aspect-ratio: 722 / 1350;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .frame-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .frame-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #fff;
+      background: #111;
+      border: 1px solid #2c2c36;
+    }
+    .frame-fallback.white {
+      background: #fff;
+      color: #111;
+      border: 1px solid #ddd;
+    }
+    .frame-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .frame-name { font-weight: 900; font-size: 15px; }
+    .frame-sub { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+    .selected-box {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      background: var(--bg-soft);
+      min-height: 0;
+    }
+    .selected-preview {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #111;
+      margin: 12px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .selected-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    /* 3. 촬영 */
+    .camera-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 24px;
+    }
+    .cam-left {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .video-box {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid var(--line);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .countdown {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 120px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 8px 32px rgba(0,0,0,0.75);
+      background: rgba(0,0,0,0.28);
+    }
+    .cam-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .shots-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .shot-slot {
+      border-radius: 12px;
+      border: 2px dashed var(--line);
+      overflow: hidden;
+      background: var(--bg-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+      position: relative;
+    }
+    .shot-slot.picked {
+      border: 3px solid var(--accent);
+      box-shadow: 0 0 14px rgba(255, 79, 135, 0.35);
+    }
+    .shot-slot img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* 4. 꾸미기 */
+    .deco-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(300px, 440px) 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .canvas-wrap {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    canvas#finalCanvas {
+      max-height: 100%;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: #fff;
+      display: block;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .tool-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .chip {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    /* 5. QR */
+    .qr-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+    }
+    #qrcode {
+      padding: 20px;
+      background: #fff;
+      border-radius: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .status-msg { font-size: 14px; font-weight: 600; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>SCHOOL PHOTOBOOTH</span>
+      </div>
+      <div class="stepper">
+        <div class="step-pill active" data-step="intro">1. 시작</div>
+        <div class="step-pill" data-step="frame">2. 프레임</div>
+        <div class="step-pill" data-step="shoot">3. 촬영</div>
+        <div class="step-pill" data-step="decorate">4. 꾸미기</div>
+        <div class="step-pill" data-step="qr">5. QR 저장</div>
+      </div>
+    </header>
+
+    <!-- 1. 시작 (인생네컷 키오스크 풀스크린) -->
+    <section id="step-intro" class="panel active">
+      <div class="intro-grid">
+        <div>
+          <div class="kiosk-badge">● LIVE PHOTO BOOTH</div>
+          <h1 class="hero-title">선생님과 함께<br>오늘의 <span>인생2컷</span></h1>
+          <div class="hero-sub">
+            프레임을 고르고 3초 연속 6컷을 촬영한 뒤,<br>
+            가장 잘 나온 2컷을 골라 QR로 바로 저장하세요.
+          </div>
+          <div class="intro-steps">
+            <div class="intro-step-box"><b>01</b>프레임 선택</div>
+            <div class="intro-step-box"><b>02</b>6컷 연속 촬영</div>
+            <div class="intro-step-box"><b>03</b>스티커 & 필터</div>
+            <div class="intro-step-box"><b>04</b>QR 즉시 저장</div>
+          </div>
+          <button class="btn hero-cta" onclick="goToStep('frame')">촬영 시작하기</button>
+        </div>
+
+        <div class="mockup-stage">
+          <div class="photo-strip dark back">
+            <div class="strip-shot">✌️</div>
+            <div class="strip-shot">🎵</div>
+            <div class="strip-label">CLASSIC 2-CUT</div>
+          </div>
+          <div class="photo-strip front">
+            <div class="strip-shot pink">📸</div>
+            <div class="strip-shot blue">✨</div>
+            <div class="strip-label">SCHOOL PHOTOBOOTH</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 프레임 선택 -->
+    <section id="step-frame" class="panel">
+      <div class="tabs" id="gradeTabs"></div>
+      <div class="frame-layout">
+        <div class="frame-grid" id="frameGrid"></div>
+        <aside class="selected-box">
+          <div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:0.06em;">SELECTED FRAME</div>
+          <div id="selectedMeta" style="font-size:18px;font-weight:900;margin-top:4px;">1학년 · 음악 · 조규대 선생님</div>
+          <div class="selected-preview" id="selectedPreview"></div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn secondary" style="flex:1;" onclick="goToStep('intro')">이전</button>
+            <button class="btn" style="flex:2;" onclick="goToStep('shoot')">이 프레임으로 촬영</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. 촬영 -->
+    <section id="step-shoot" class="panel">
+      <div class="camera-stage">
+        <div class="cam-left">
+          <div class="video-box">
+            <video id="video" autoplay playsinline muted></video>
+            <div class="countdown" id="countdown">3</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;">
+            <div style="display:flex;gap:10px;">
+              <button class="btn" id="btnStartBurst" onclick="startBurstShoot()">3초 연속 6컷 촬영 시작</button>
+              <button class="btn secondary" onclick="goToStep('frame')">프레임 변경</button>
+            </div>
+            <div class="status-msg" id="shootStatus">카메라 준비 후 촬영 버튼을 눌러주세요.</div>
+          </div>
+        </div>
+        <div class="cam-right">
+          <div style="font-weight:900;margin-bottom:10px;font-size:15px;">촬영된 6컷 (마음에 드는 2컷 클릭)</div>
+          <div class="shots-grid" id="shotsGrid"></div>
+          <div style="margin-top:12px;">
+            <button class="btn white" style="width:100%;" id="btnToDeco" disabled onclick="prepareDecorate()">선택한 2컷으로 꾸미기 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 꾸미기 (722 x 1350 해상도) -->
+    <section id="step-decorate" class="panel">
+      <div class="deco-layout">
+        <div class="canvas-wrap">
+          <canvas id="finalCanvas" width="722" height="1350"></canvas>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+            <div style="font-size:26px;font-weight:900;">꾸미기 & 필터</div>
+            <div id="decoTimer" style="font-size:18px;font-weight:900;padding:8px 18px;border-radius:999px;background:rgba(255,79,135,0.18);border:1px solid rgba(255,79,135,0.45);color:#ff8fb3;">03:00</div>
+          </div>
+
+          <div style="font-size:14px;font-weight:800;color:var(--muted);margin-bottom:10px;">사진 필터</div>
+          <div class="tool-row" id="filterChips"></div>
+
+          <div style="font-size:14px;font-weight:800;color:var(--muted);margin-bottom:10px;">스티커 (선택 후 왼쪽 사진 클릭)</div>
+          <div class="tool-row" id="stickerChips"></div>
+
+          <div style="display:flex;gap:12px;margin-top:32px;">
+            <button class="btn secondary" onclick="clearStickers()">스티커 지우기</button>
+            <button class="btn" style="flex:1;" onclick="finishDecorationAndUpload()">완성 및 QR코드 생성</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. QR -->
+    <section id="step-qr" class="panel">
+      <div class="qr-wrap">
+        <div style="font-size:32px;font-weight:900;">완성! QR을 스캔해 저장하세요</div>
+        <div class="status-msg" id="uploadStatus">Google Drive에 저장 중입니다...</div>
+        <div id="qrcode"></div>
+        <a id="driveLink" href="#" target="_blank" style="display:none;font-weight:800;color:#ff8fb3;">Drive에서 원본 열기</a>
+        <div style="display:flex;gap:12px;margin-top:10px;">
+          <button class="btn secondary" onclick="goToStep('decorate')">다시 꾸미기</button>
+          <button class="btn white" onclick="resetBooth()">처음으로 돌아가기</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const GRADES = ['1학년', '2학년', '3학년', '교무센터', '무지프레임'];
+
+    const FRAMES = [
+  { id: 'f-1',  grade: '교무센터', subject: '정보', teacher: '홍순중',  file: '1.png',  style: 'black' },
+  { id: 'f-2',  grade: '교무센터', subject: '사회', teacher: '김소은',  file: '2.png',  style: 'black' },
+  { id: 'f-3',  grade: '교무센터', subject: '체육', teacher: '조상완',  file: '3.png',  style: 'black' },
+  { id: 'f-4',  grade: '교무센터', subject: '사회', teacher: '김지영',  file: '4.png',  style: 'black' },
+  { id: 'f-5',  grade: '교무센터', subject: '과학', teacher: '송세영',  file: '5.png',  style: 'black' },
+  { id: 'f-6',  grade: '1학년', subject: '음악', teacher: '조규대', file: '6.png',  style: 'black' },
+  { id: 'f-7',  grade: '1핚년', subject: '영어', teacher: '이자형',  file: '7.png',  style: 'black' },
+  { id: 'f-8',  grade: '1학년', subject: '수학', teacher: '고필종',  file: '8.png',  style: 'black' },
+  { id: 'f-9',  grade: '2학년', subject: '영어', teacher: '박미진',  file: '9.png',  style: 'black' },
+  { id: 'f-10', grade: '2학년', subject: '과학', teacher: '김가연', file: '10.png', style: 'black' },
+  { id: 'f-11', grade: '교무센터', subject: '수학', teacher: '서아인', file: '11.png', style: 'black' },
+  { id: 'f-12', grade: '교무센터', subject: '과목', teacher: '교장 수녀님', file: '12.png', style: 'black' },
+  { id: 'f-13', grade: '3학년', subject: '과학', teacher: '양필승', file: '13.png', style: 'black' },
+  { id: 'f-14', grade: '3학년', subject: '과학', teacher: '최선경', file: '14.png', style: 'black' },
+  { id: 'f-15', grade: '교부센터', subject: '일본어', teacher: '하경화', file: '15.png', style: 'black' },
+  { id: 'f-16', grade: '2학년', subject: '영어', teacher: '박지성', file: '16.png', style: 'black' },
+  { id: 'f-17', grade: '교무센터', subject: '수학', teacher: '이민영', file: '17.png', style: 'black' },
+  { id: 'f-18', grade: '교무센터', subject: '영어', teacher: '서민령', file: '18.png', style: 'black' },
+  { id: 'f-19', grade: '1학년', subject: '영어', teacher: '조유진', file: '19.png', style: 'black' },
+  { id: 'f-20', grade: '1학년', subject: '수학', teacher: '김민영', file: '20.png', style: 'black' },
+  { id: 'f-21', grade: '1학년', subject: '과학', teacher: '이다은', file: '21.png', style: 'black' },
+  { id: 'plain-black', grade: '무지프레임', subject: '무지', teacher: '블랙 프레임', file: '', style: 'black' },
+  { id: 'plain-white', grade: '무지프레임', subject: '무지', teacher: '화이트 프레임', file: '', style: 'white' }
+];
+
+    const FILTERS = [
+      { id: 'none', label: '원본', css: 'none' },
+      { id: 'classic', label: '클래식', css: 'contrast(1.08) sepia(0.14)' },
+      { id: 'bw', label: '흑백', css: 'grayscale(1) contrast(1.15)' },
+      { id: 'bright', label: '화사함', css: 'brightness(1.08) saturate(1.12)' },
+      { id: 'film', label: '필름', css: 'contrast(1.05) saturate(0.88) brightness(1.03)' }
+    ];
+
+    const STICKERS = ['⭐', '🎵', '🖤', '✨', '✌️', '🎓'];
+
+    const state = {
+      step: 'intro',
+      grade: '1학년',
+      selectedFrame: FRAMES[0],
+      shots: [],
+      pickedIndices: [],
+      filter: FILTERS[0],
+      stickers: [],
+      pendingSticker: null,
+      timerId: null,
+      remainSec: 180,
+      finalDataUrl: '',
+      stream: null,
+      driveFrames: {}
+    };
+
+    function getFrameSrc(frame) {
+      if (!frame || !frame.file) return '';
+      if (state.driveFrames && state.driveFrames[frame.file]) {
+        return state.driveFrames[frame.file];
+      }
+      return frame.file;
+    }
+
+    function goToStep(step) {
+      state.step = step;
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('step-' + step).classList.add('active');
+      document.querySelectorAll('.step-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.dataset.step === step);
+      });
+
+      if (step === 'frame') {
+        renderGradeTabs();
+        renderFrames();
+        renderSelectedPreview();
+      } else if (step === 'shoot') {
+        initCamera();
+        renderShots();
+      } else if (step === 'decorate') {
+        startDecoTimer();
+        renderFinalCanvas();
+      }
+    }
+
+    function renderGradeTabs() {
+      const box = document.getElementById('gradeTabs');
+      box.innerHTML = '';
+      GRADES.forEach(g => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (state.grade === g ? ' active' : '');
+        btn.textContent = g;
+        btn.onclick = () => {
+          state.grade = g;
+          renderGradeTabs();
+          renderFrames();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderFrames() {
+      const grid = document.getElementById('frameGrid');
+      grid.innerHTML = '';
+      const list = FRAMES.filter(f => f.grade === state.grade);
+
+      if (!list.length) {
+        grid.innerHTML = '<div class="status-msg">등록된 프레임이 없습니다.</div>';
+        return;
+      }
+
+      list.forEach(frame => {
+        const card = document.createElement('div');
+        card.className = 'frame-card' + (state.selectedFrame && state.selectedFrame.id === frame.id ? ' selected' : '');
+
+        const thumb = document.createElement('div');
+        thumb.className = 'frame-thumb';
+
+        const src = getFrameSrc(frame);
+        if (src) {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = `${frame.grade} ${frame.subject} ${frame.teacher}`;
+          img.onerror = () => { thumb.innerHTML = buildFallbackHTML(frame); };
+          thumb.appendChild(img);
+        } else {
+          thumb.innerHTML = buildFallbackHTML(frame);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'frame-meta';
+        meta.innerHTML = `
+          <div>
+            <div class="frame-name">${frame.teacher}</div>
+            <div class="frame-sub">${frame.grade} · ${frame.subject}</div>
+          </div>
+          <span style="font-size:12px;font-weight:900;color:${state.selectedFrame && state.selectedFrame.id === frame.id ? '#ff8fb3' : '#9b9ba8'};">
+            ${state.selectedFrame && state.selectedFrame.id === frame.id ? '선택됨' : '선택'}
+          </span>
+        `;
+
+        card.appendChild(thumb);
+        card.appendChild(meta);
+        card.onclick = () => {
+          state.selectedFrame = frame;
+          renderFrames();
+          renderSelectedPreview();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function buildFallbackHTML(frame) {
+      const cls = frame.style === 'white' ? 'frame-fallback white' : 'frame-fallback';
+      return `
+        <div class="${cls}">
+          <div style="font-size:12px;font-weight:800;opacity:0.75;">${frame.grade} · ${frame.subject}</div>
+          <div style="font-size:20px;font-weight:900;text-align:center;">${frame.teacher}</div>
+          <div style="font-size:11px;opacity:0.7;text-align:center;letter-spacing:0.1em;">2-CUT FRAME</div>
+        </div>
+      `;
+    }
+
+    function renderSelectedPreview() {
+      const f = state.selectedFrame;
+      document.getElementById('selectedMeta').textContent = `${f.grade} · ${f.subject} · ${f.teacher}`;
+      const box = document.getElementById('selectedPreview');
+      box.innerHTML = '';
+      const src = getFrameSrc(f);
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.onerror = () => { box.innerHTML = buildFallbackHTML(f); };
+        box.appendChild(img);
+      } else {
+        box.innerHTML = buildFallbackHTML(f);
+      }
+    }
+
+    async function initCamera() {
+      const status = document.getElementById('shootStatus');
+      const video = document.getElementById('video');
+
+      if (state.stream) {
+        try { await video.play(); } catch (e) {}
+        return;
+      }
+
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
+            facingMode: 'user'
+          },
+          audio: false
+        });
+
+        video.srcObject = state.stream;
+        video.setAttribute('playsinline', '');
+        video.muted = true;
+
+        await new Promise((resolve) => {
+          video.onloadedmetadata = async () => {
+            try { await video.play(); } catch (err) {}
+            resolve();
+          };
+        });
+
+        status.textContent = '준비 완료! 3초 간격으로 6컷이 촬영됩니다.';
+      } catch (e) {
+        status.textContent = `카메라 오류(${e.name}): ${e.message}`;
+      }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function startBurstShoot() {
+      const btn = document.getElementById('btnStartBurst');
+      const cd = document.getElementById('countdown');
+      const status = document.getElementById('shootStatus');
+      const video = document.getElementById('video');
+
+      if (!video.srcObject) await initCamera();
+
+      if (!video.videoWidth || !video.videoHeight) {
+        status.textContent = '카메라 화면을 불러오지 못했습니다. 새로고침 후 권한을 허용해 주세요.';
+        btn.disabled = false;
+        return;
+      }
+
+      btn.disabled = true;
+      state.shots = [];
+      state.pickedIndices = [];
+      renderShots();
+
+      const capCanvas = document.createElement('canvas');
+      capCanvas.width = 960;
+      capCanvas.height = 720;
+      const ctx = capCanvas.getContext('2d');
+
+      for (let i = 1; i <= 6; i++) {
+        for (let c = 3; c >= 1; c--) {
+          cd.style.display = 'flex';
+          cd.textContent = c;
+          status.textContent = `${i}/6컷 촬영 준비 중... (${c})`;
+          await sleep(1000);
+        }
+        cd.style.display = 'none';
+
+        ctx.save();
+        ctx.translate(capCanvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, capCanvas.width, capCanvas.height);
+        ctx.restore();
+
+        state.shots.push(capCanvas.toDataURL('image/jpeg', 0.9));
+        if (state.pickedIndices.length < 2) {
+          state.pickedIndices.push(i - 1);
+        }
+        renderShots();
+      }
+
+      status.textContent = '6컷 촬영 완료! 마음에 드는 2컷을 눌러 위/아래 컷을 바꿔보세요.';
+      btn.disabled = false;
+    }
+
+    function renderShots() {
+      const grid = document.getElementById('shotsGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const slot = document.createElement('div');
+        const pickedPos = state.pickedIndices.indexOf(i);
+        slot.className = 'shot-slot' + (pickedPos !== -1 ? ' picked' : '');
+
+        if (state.shots[i]) {
+          const img = document.createElement('img');
+          img.src = state.shots[i];
+          slot.appendChild(img);
+          if (pickedPos !== -1) {
+            const badge = document.createElement('div');
+            badge.textContent = pickedPos === 0 ? '위 컷' : '아래 컷';
+            badge.style.cssText = 'position:absolute;top:6px;left:6px;background:linear-gradient(135deg,#ff4f87,#7c5cff);color:#fff;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:900;';
+            slot.appendChild(badge);
+          }
+          slot.onclick = () => togglePickShot(i);
+        } else {
+          slot.textContent = `${i + 1}컷 대기`;
+        }
+        grid.appendChild(slot);
+      }
+      document.getElementById('btnToDeco').disabled = state.pickedIndices.length !== 2;
+    }
+
+    function togglePickShot(index) {
+      const pos = state.pickedIndices.indexOf(index);
+      if (pos !== -1) {
+        state.pickedIndices.splice(pos, 1);
+      } else {
+        if (state.pickedIndices.length >= 2) state.pickedIndices.shift();
+        state.pickedIndices.push(index);
+      }
+      renderShots();
+    }
+
+    function prepareDecorate() {
+      state.stickers = [];
+      state.remainSec = 180;
+      renderDecoControls();
+      goToStep('decorate');
+    }
+
+    function startDecoTimer() {
+      clearInterval(state.timerId);
+      const updateLabel = () => {
+        const m = String(Math.floor(state.remainSec / 60)).padStart(2, '0');
+        const s = String(state.remainSec % 60).padStart(2, '0');
+        document.getElementById('decoTimer').textContent = `${m}:${s}`;
+      };
+      updateLabel();
+
+      state.timerId = setInterval(() => {
+        state.remainSec -= 1;
+        updateLabel();
+        if (state.remainSec <= 0) {
+          clearInterval(state.timerId);
+          finishDecorationAndUpload();
+        }
+      }, 1000);
+    }
+
+    function renderDecoControls() {
+      const fBox = document.getElementById('filterChips');
+      fBox.innerHTML = '';
+      FILTERS.forEach(f => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (state.filter.id === f.id ? ' active' : '');
+        b.textContent = f.label;
+        b.onclick = () => {
+          state.filter = f;
+          renderDecoControls();
+          renderFinalCanvas();
+        };
+        fBox.appendChild(b);
+      });
+
+      const sBox = document.getElementById('stickerChips');
+      sBox.innerHTML = '';
+      STICKERS.forEach(st => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (state.pendingSticker === st ? ' active' : '');
+        b.textContent = st;
+        b.onclick = () => {
+          state.pendingSticker = state.pendingSticker === st ? null : st;
+          renderDecoControls();
+        };
+        sBox.appendChild(b);
+      });
+    }
+
+    function clearStickers() {
+      state.stickers = [];
+      renderFinalCanvas();
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    // 이미지의 오른쪽 흰 여백을 제외한 실제 프레임 영역의 가로 폭을 계산합니다.
+    function getContentWidth(img) {
+      const tmp = document.createElement('canvas');
+      tmp.width = img.width;
+      tmp.height = img.height;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(img, 0, 0);
+      const data = tctx.getImageData(0, 0, img.width, 10).data;
+
+      for (let x = img.width - 1; x >= 0; x--) {
+        const idx = x * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+        if (a > 10 && !(r > 240 && g > 240 && b > 240)) {
+          return x + 1;
+        }
+      }
+      return img.width;
+    }
+
+    async function renderFinalCanvas() {
+      const canvas = document.getElementById('finalCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;  // 722
+      const H = canvas.height; // 1350
+      const frame = state.selectedFrame || FRAMES[0];
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = frame.style === 'white' ? '#ffffff' : '#111111';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 42;
+      const gap = 36;
+      const slotH = (H - pad * 2 - gap - 60) / 2;
+      const slotW = W - pad * 2;
+
+      const picks = [state.shots[state.pickedIndices[0]], state.shots[state.pickedIndices[1]]];
+      for (let i = 0; i < 2; i++) {
+        const y = pad + i * (slotH + gap);
+        ctx.fillStyle = '#eae6dd';
+        ctx.fillRect(pad, y, slotW, slotH);
+
+        if (picks[i]) {
+          const img = await loadImage(picks[i]);
+          if (img) {
+            ctx.save();
+            ctx.filter = state.filter.css;
+            drawCover(ctx, img, pad, y, slotW, slotH);
+            ctx.restore();
+          }
+        }
+      }
+
+      // 투명 PNG 프레임 덮어쓰기 (오른쪽 흰 여백 자동 제거)
+      const frameSrc = getFrameSrc(frame);
+      if (frameSrc && frameSrc.startsWith('data:image/png')) {
+        const fImg = await loadImage(frameSrc);
+        if (fImg) {
+          const cropW = getContentWidth(fImg);
+          ctx.drawImage(fImg, 0, 0, cropW, fImg.height, 0, 0, W, H);
+        }
+      }
+
+      // 하단 정보 바
+      ctx.fillStyle = frame.style === 'white' ? '#111111' : '#ffffff';
+      ctx.font = '800 24px "Noto Sans KR", sans-serif';
+      ctx.fillText(`${frame.grade} · ${frame.subject} · ${frame.teacher}`, pad, H - 22);
+
+      // 스티커
+      ctx.font = '76px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      state.stickers.forEach(st => {
+        ctx.fillText(st.emoji, st.x * W, st.y * H);
+      });
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
+
+      state.finalDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    function drawCover(ctx, img, x, y, w, h) {
+      const ir = img.width / img.height;
+      const sr = w / h;
+      let dw, dh, dx, dy;
+      if (ir > sr) {
+        dh = h; dw = h * ir; dx = x - (dw - w) / 2; dy = y;
+      } else {
+        dw = w; dh = w / ir; dx = x; dy = y - (dh - h) / 2;
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    document.getElementById('finalCanvas').addEventListener('click', (e) => {
+      if (!state.pendingSticker) return;
+      const rect = e.target.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      state.stickers.push({ emoji: state.pendingSticker, x, y });
+      renderFinalCanvas();
+    });
+
+    async function finishDecorationAndUpload() {
+      clearInterval(state.timerId);
+      await renderFinalCanvas();
+      goToStep('qr');
+
+      const statusEl = document.getElementById('uploadStatus');
+      const qrBox = document.getElementById('qrcode');
+      const linkEl = document.getElementById('driveLink');
+      qrBox.innerHTML = '';
+      linkEl.style.display = 'none';
+      statusEl.textContent = 'Google Drive에 저장 중입니다...';
+
+      const frame = state.selectedFrame || FRAMES[0];
+      const prefix = `${frame.grade}_${frame.subject}_${frame.teacher}`;
+
+      if (window.google && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (!res || !res.ok) {
+              statusEl.textContent = '저장 실패: ' + (res && res.error ? res.error : '알 수 없는 오류');
+              return;
+            }
+            statusEl.textContent = res.warning
+              ? `저장 완료 (${res.warning})`
+              : `저장 완료! (${res.fileName})`;
+
+            new QRCode(qrBox, { text: res.viewUrl, width: 220, height: 220 });
+            linkEl.href = res.viewUrl;
+            linkEl.style.display = 'inline-block';
+          })
+          .withFailureHandler((err) => {
+            statusEl.textContent = '업로드 오류: ' + (err && err.message ? err.message : err);
+          })
+          .uploadPhoto({ dataUrl: state.finalDataUrl, prefix });
+      } else {
+        statusEl.textContent = 'Apps Script 환경이 아니라서 로컬 미리보기 QR만 표시합니다.';
+        new QRCode(qrBox, { text: 'LOCAL-PREVIEW', width: 220, height: 220 });
+      }
+    }
+
+    function resetBooth() {
+      clearInterval(state.timerId);
+      state.shots = [];
+      state.pickedIndices = [];
+      state.stickers = [];
+      state.finalDataUrl = '';
+      goToStep('intro');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGradeTabs();
+      renderFrames();
+      renderSelectedPreview();
+
+      if (window.google && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler((map) => {
+            if (map && typeof map === 'object') {
+              state.driveFrames = map;
+              renderFrames();
+              renderSelectedPreview();
+            }
+          })
+          .getDriveFramesBase64();
+      }
+    });
+  </script>
+</body>
+</html>
