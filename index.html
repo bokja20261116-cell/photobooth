@@ -768,10 +768,30 @@
     async function updateFrameOverlay(half) {
       const overlay = document.getElementById('frameOverlay');
       const oCanvas = document.getElementById('frameOverlayCanvas');
-      const src = getFrameSrc(state.selectedFrame);
+      const frame = state.selectedFrame;
+      const src = getFrameSrc(frame);
 
+      // 무지프레임(블랙/화이트): 네모 테두리 오버레이 표시
       if (!src) {
-        overlay.style.display = 'none';
+        const w = 722, h = 675;
+        if (oCanvas.width !== w || oCanvas.height !== h) {
+          oCanvas.width = w;
+          oCanvas.height = h;
+        }
+        const oCtx = oCanvas.getContext('2d');
+        oCtx.clearRect(0, 0, w, h);
+
+        const pad = 42;
+        const borderColor = (frame && frame.style === 'white') ? '#ffffff' : '#111111';
+        oCtx.fillStyle = borderColor;
+        // 상단, 하단, 좌측, 우측 네모 테두리 (안쪽은 투명)
+        oCtx.fillRect(0, 0, w, pad);
+        oCtx.fillRect(0, h - pad, w, pad);
+        oCtx.fillRect(0, 0, pad, h);
+        oCtx.fillRect(w - pad, 0, pad, h);
+
+        overlay.style.display = 'block';
+        overlay.className = 'frame-overlay ' + (half === 'bottom' ? 'bottom' : 'top');
         return;
       }
 
@@ -1002,6 +1022,14 @@
             0, sy, tFrameCanvas.width, tFrameCanvas.height / 2,
             0, 0, capCanvas.width, capCanvas.height
           );
+        } else {
+          // 무지프레임: 네모 테두리를 미리보기에도 적용
+          const pad = 42;
+          ctx.fillStyle = (state.selectedFrame && state.selectedFrame.style === 'white') ? '#ffffff' : '#111111';
+          ctx.fillRect(0, 0, capCanvas.width, pad);
+          ctx.fillRect(0, capCanvas.height - pad, capCanvas.width, pad);
+          ctx.fillRect(0, 0, pad, capCanvas.height);
+          ctx.fillRect(capCanvas.width - pad, 0, pad, capCanvas.height);
         }
 
         state.shots.push({
@@ -1130,23 +1158,49 @@
       ctx.fillRect(0, 0, W, H);
 
       const picks = [state.shots[state.pickedIndices[0]], state.shots[state.pickedIndices[1]]];
-      for (let i = 0; i < 2; i++) {
-        const y = i * (H / 2);
-        const shotData = picks[i];
-        const rawSrc = shotData ? (shotData.raw || shotData) : null;
-        if (rawSrc) {
-          const img = await loadImage(rawSrc);
-          if (img) {
-            ctx.save();
-            ctx.filter = state.filter.css;
-            drawCover(ctx, img, 0, y, W, H / 2);
-            ctx.restore();
+      const frameSrc = getFrameSrc(frame);
+
+      if (!frameSrc) {
+        // 무지프레임(블랙/화이트): 네모 테두리 여백을 두고 사진 배치
+        const pad = 42;
+        const gap = 36;
+        const slotW = W - pad * 2;
+        const slotH = (H - pad * 2 - gap - 60) / 2;
+
+        for (let i = 0; i < 2; i++) {
+          const y = pad + i * (slotH + gap);
+          const shotData = picks[i];
+          const rawSrc = shotData ? (shotData.raw || shotData) : null;
+          if (rawSrc) {
+            const img = await loadImage(rawSrc);
+            if (img) {
+              ctx.save();
+              ctx.filter = state.filter.css;
+              drawCover(ctx, img, pad, y, slotW, slotH);
+              ctx.restore();
+            }
           }
         }
-      }
 
-      const frameSrc = getFrameSrc(frame);
-      if (frameSrc) {
+        ctx.fillStyle = frame.style === 'white' ? '#111111' : '#ffffff';
+        ctx.font = '800 24px "Noto Sans KR", sans-serif';
+        ctx.fillText(`SCHOOL PHOTOBOOTH`, pad, H - 22);
+      } else {
+        for (let i = 0; i < 2; i++) {
+          const y = i * (H / 2);
+          const shotData = picks[i];
+          const rawSrc = shotData ? (shotData.raw || shotData) : null;
+          if (rawSrc) {
+            const img = await loadImage(rawSrc);
+            if (img) {
+              ctx.save();
+              ctx.filter = state.filter.css;
+              drawCover(ctx, img, 0, y, W, H / 2);
+              ctx.restore();
+            }
+          }
+        }
+
         const tFrameCanvas = await getTransparentFrameCanvas(frameSrc);
         if (tFrameCanvas) {
           ctx.drawImage(tFrameCanvas, 0, 0, tFrameCanvas.width, tFrameCanvas.height, 0, 0, W, H);
