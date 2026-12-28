@@ -665,25 +665,29 @@
 
     // GitHub Pages 같은 폴더에 있는 1.png ~ 17.png 연결 (필요시 선생님 이름/학년 수정)
     const FRAMES = [
-      { id: 'f-1',  grade: '1학년', subject: '과목', teacher: '프레임 1', file: '1.png', style: 'black' },
-      { id: 'f-2',  grade: '1학년', subject: '과목', teacher: '프레임 2', file: '2.png', style: 'black' },
-      { id: 'f-3',  grade: '1학년', subject: '과목', teacher: '프레임 3', file: '3.png', style: 'black' },
-      { id: 'f-4',  grade: '1학년', subject: '과목', teacher: '프레임 4', file: '4.png', style: 'black' },
-      { id: 'f-5',  grade: '1학년', subject: '과목', teacher: '프레임 5', file: '5.png', style: 'black' },
-      { id: 'f-6',  grade: '1학년', subject: '음악', teacher: '조규대 선생님', file: '6.png', style: 'black' },
-      { id: 'f-7',  grade: '2학년', subject: '과목', teacher: '프레임 7', file: '7.png', style: 'black' },
-      { id: 'f-8',  grade: '2학년', subject: '과목', teacher: '프레임 8', file: '8.png', style: 'black' },
-      { id: 'f-9',  grade: '2학년', subject: '과목', teacher: '프레임 9', file: '9.png', style: 'black' },
-      { id: 'f-10', grade: '2학년', subject: '과목', teacher: '프레임 10', file: '10.png', style: 'black' },
-      { id: 'f-11', grade: '2학년', subject: '과목', teacher: '프레임 11', file: '11.png', style: 'black' },
-      { id: 'f-12', grade: '3학년', subject: '과목', teacher: '프레임 12', file: '12.png', style: 'black' },
-      { id: 'f-13', grade: '3학년', subject: '과목', teacher: '프레임 13', file: '13.png', style: 'black' },
-      { id: 'f-14', grade: '3학년', subject: '과목', teacher: '프레임 14', file: '14.png', style: 'black' },
-      { id: 'f-15', grade: '3학년', subject: '과목', teacher: '프레임 15', file: '15.png', style: 'black' },
-      { id: 'f-16', grade: '교무센터', subject: '과목', teacher: '프레임 16', file: '16.png', style: 'black' },
-      { id: 'f-17', grade: '교무센터', subject: '과목', teacher: '프레임 17', file: '17.png', style: 'black' },
-      { id: 'plain-black', grade: '무지프레임', subject: '무지', teacher: '블랙 프레임', file: '', style: 'black' },
-      { id: 'plain-white', grade: '무지프레임', subject: '무지', teacher: '화이트 프레임', file: '', style: 'white' }
+  { id: 'f-1',  grade: '교무센터', subject: '정보', teacher: '홍순중',  file: '1.png',  style: 'black' },
+  { id: 'f-2',  grade: '교무센터', subject: '사회', teacher: '김소은',  file: '2.png',  style: 'black' },
+  { id: 'f-3',  grade: '교무센터', subject: '체육', teacher: '조상완',  file: '3.png',  style: 'black' },
+  { id: 'f-4',  grade: '교무센터', subject: '사회', teacher: '김지영',  file: '4.png',  style: 'black' },
+  { id: 'f-5',  grade: '교무센터', subject: '과학', teacher: '송세영',  file: '5.png',  style: 'black' },
+  { id: 'f-6',  grade: '1학년', subject: '음악', teacher: '조규대', file: '6.png',  style: 'black' },
+  { id: 'f-7',  grade: '1핚년', subject: '영어', teacher: '이자형',  file: '7.png',  style: 'black' },
+  { id: 'f-8',  grade: '1학년', subject: '수학', teacher: '고필종',  file: '8.png',  style: 'black' },
+  { id: 'f-9',  grade: '2학년', subject: '영어', teacher: '박미진',  file: '9.png',  style: 'black' },
+  { id: 'f-10', grade: '2학년', subject: '과학', teacher: '김가연', file: '10.png', style: 'black' },
+  { id: 'f-11', grade: '교무센터', subject: '수학', teacher: '서아인', file: '11.png', style: 'black' },
+  { id: 'f-12', grade: '교무센터', subject: '과목', teacher: '교장 수녀님', file: '12.png', style: 'black' },
+  { id: 'f-13', grade: '3학년', subject: '과학', teacher: '양필승', file: '13.png', style: 'black' },
+  { id: 'f-14', grade: '3학년', subject: '과학', teacher: '최선경', file: '14.png', style: 'black' },
+  { id: 'f-15', grade: '교부센터', subject: '일본어', teacher: '하경화', file: '15.png', style: 'black' },
+  { id: 'f-16', grade: '2학년', subject: '영어', teacher: '박지성', file: '16.png', style: 'black' },
+  { id: 'f-17', grade: '교무센터', subject: '수학', teacher: '이민영', file: '17.png', style: 'black' },
+  { id: 'f-18', grade: '교무센터', subject: '영어', teacher: '서민령', file: '18.png', style: 'black' },
+  { id: 'f-19', grade: '1학년', subject: '영어', teacher: '조유진', file: '19.png', style: 'black' },
+  { id: 'f-20', grade: '1학년', subject: '수학', teacher: '김민영', file: '20.png', style: 'black' },
+  { id: 'f-21', grade: '1학년', subject: '과학', teacher: '이다은', file: '21.png', style: 'black' },
+  { id: 'plain-black', grade: '무지프레임', subject: '무지', teacher: '블랙 프레임', file: '', style: 'black' },
+  { id: 'plain-white', grade: '무지프레임', subject: '무지', teacher: '화이트 프레임', file: '', style: 'white' }
     ];
 
     const FILTERS = [
