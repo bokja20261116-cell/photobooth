@@ -43,7 +43,6 @@
       padding: 18px 28px 22px;
     }
 
-    /* 상단 헤더 바 */
     header {
       height: 60px;
       flex-shrink: 0;
@@ -93,7 +92,6 @@
       box-shadow: 0 4px 16px rgba(255, 79, 135, 0.35);
     }
 
-    /* 패널 공통: 남은 화면 전체 채우기 */
     .panel {
       display: none;
       flex: 1;
@@ -110,7 +108,6 @@
       flex-direction: column;
     }
 
-    /* 버튼 스타일 */
     .btn {
       appearance: none;
       border: none;
@@ -145,7 +142,6 @@
       box-shadow: none;
     }
 
-    /* 1. 시작 화면 (인생네컷 키오스크 2단 풀스크린) */
     .intro-grid {
       flex: 1;
       display: grid;
@@ -213,7 +209,6 @@
       letter-spacing: -0.01em;
     }
 
-    /* 우측 네컷 프레임 목업 연출 */
     .mockup-stage {
       height: 100%;
       display: flex;
@@ -272,7 +267,6 @@
       opacity: 0.85;
     }
 
-    /* 2. 프레임 선택 */
     .tabs {
       display: flex;
       gap: 10px;
@@ -381,7 +375,6 @@
     }
     .selected-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
-    /* 3. 촬영 */
     .camera-stage {
       flex: 1;
       min-height: 0;
@@ -454,7 +447,6 @@
     }
     .shot-slot img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* 4. 꾸미기 */
     .deco-layout {
       flex: 1;
       min-height: 0;
@@ -498,7 +490,6 @@
       border-color: transparent;
     }
 
-    /* 5. QR */
     .qr-wrap {
       flex: 1;
       display: flex;
@@ -533,7 +524,6 @@
       </div>
     </header>
 
-    <!-- 1. 시작 (인생네컷 키오스크 풀스크린) -->
     <section id="step-intro" class="panel active">
       <div class="intro-grid">
         <div>
@@ -567,7 +557,6 @@
       </div>
     </section>
 
-    <!-- 2. 프레임 선택 -->
     <section id="step-frame" class="panel">
       <div class="tabs" id="gradeTabs"></div>
       <div class="frame-layout">
@@ -584,7 +573,6 @@
       </div>
     </section>
 
-    <!-- 3. 촬영 -->
     <section id="step-shoot" class="panel">
       <div class="camera-stage">
         <div class="cam-left">
@@ -610,7 +598,6 @@
       </div>
     </section>
 
-    <!-- 4. 꾸미기 (722 x 1350 해상도) -->
     <section id="step-decorate" class="panel">
       <div class="deco-layout">
         <div class="canvas-wrap">
@@ -636,7 +623,6 @@
       </div>
     </section>
 
-    <!-- 5. QR -->
     <section id="step-qr" class="panel">
       <div class="qr-wrap">
         <div style="font-size:32px;font-weight:900;">완성! QR을 스캔해 저장하세요</div>
@@ -652,33 +638,33 @@
   </div>
 
   <script>
+    // 연결된 Google Apps Script 웹앱 URL (사진 저장 & QR 생성용)
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwTzM8DJZBeKM0nBl0RidyxbPgQvT8T6lgAUrF54Aaz5OjLJDi_bM6wgGRUNaFq4KqM/exec';
+
     const GRADES = ['1학년', '2학년', '3학년', '교무센터', '무지프레임'];
 
+    // GitHub Pages 같은 폴더에 있는 1.png ~ 17.png 연결 (필요시 선생님 이름/학년 수정)
     const FRAMES = [
-  { id: 'f-1',  grade: '교무센터', subject: '정보', teacher: '홍순중',  file: '1.png',  style: 'black' },
-  { id: 'f-2',  grade: '교무센터', subject: '사회', teacher: '김소은',  file: '2.png',  style: 'black' },
-  { id: 'f-3',  grade: '교무센터', subject: '체육', teacher: '조상완',  file: '3.png',  style: 'black' },
-  { id: 'f-4',  grade: '교무센터', subject: '사회', teacher: '김지영',  file: '4.png',  style: 'black' },
-  { id: 'f-5',  grade: '교무센터', subject: '과학', teacher: '송세영',  file: '5.png',  style: 'black' },
-  { id: 'f-6',  grade: '1학년', subject: '음악', teacher: '조규대', file: '6.png',  style: 'black' },
-  { id: 'f-7',  grade: '1핚년', subject: '영어', teacher: '이자형',  file: '7.png',  style: 'black' },
-  { id: 'f-8',  grade: '1학년', subject: '수학', teacher: '고필종',  file: '8.png',  style: 'black' },
-  { id: 'f-9',  grade: '2학년', subject: '영어', teacher: '박미진',  file: '9.png',  style: 'black' },
-  { id: 'f-10', grade: '2학년', subject: '과학', teacher: '김가연', file: '10.png', style: 'black' },
-  { id: 'f-11', grade: '교무센터', subject: '수학', teacher: '서아인', file: '11.png', style: 'black' },
-  { id: 'f-12', grade: '교무센터', subject: '과목', teacher: '교장 수녀님', file: '12.png', style: 'black' },
-  { id: 'f-13', grade: '3학년', subject: '과학', teacher: '양필승', file: '13.png', style: 'black' },
-  { id: 'f-14', grade: '3학년', subject: '과학', teacher: '최선경', file: '14.png', style: 'black' },
-  { id: 'f-15', grade: '교부센터', subject: '일본어', teacher: '하경화', file: '15.png', style: 'black' },
-  { id: 'f-16', grade: '2학년', subject: '영어', teacher: '박지성', file: '16.png', style: 'black' },
-  { id: 'f-17', grade: '교무센터', subject: '수학', teacher: '이민영', file: '17.png', style: 'black' },
-  { id: 'f-18', grade: '교무센터', subject: '영어', teacher: '서민령', file: '18.png', style: 'black' },
-  { id: 'f-19', grade: '1학년', subject: '영어', teacher: '조유진', file: '19.png', style: 'black' },
-  { id: 'f-20', grade: '1학년', subject: '수학', teacher: '김민영', file: '20.png', style: 'black' },
-  { id: 'f-21', grade: '1학년', subject: '과학', teacher: '이다은', file: '21.png', style: 'black' },
-  { id: 'plain-black', grade: '무지프레임', subject: '무지', teacher: '블랙 프레임', file: '', style: 'black' },
-  { id: 'plain-white', grade: '무지프레임', subject: '무지', teacher: '화이트 프레임', file: '', style: 'white' }
-];
+      { id: 'f-1',  grade: '1학년', subject: '과목', teacher: '프레임 1', file: '1.png', style: 'black' },
+      { id: 'f-2',  grade: '1학년', subject: '과목', teacher: '프레임 2', file: '2.png', style: 'black' },
+      { id: 'f-3',  grade: '1학년', subject: '과목', teacher: '프레임 3', file: '3.png', style: 'black' },
+      { id: 'f-4',  grade: '1학년', subject: '과목', teacher: '프레임 4', file: '4.png', style: 'black' },
+      { id: 'f-5',  grade: '1학년', subject: '과목', teacher: '프레임 5', file: '5.png', style: 'black' },
+      { id: 'f-6',  grade: '1학년', subject: '음악', teacher: '조규대 선생님', file: '6.png', style: 'black' },
+      { id: 'f-7',  grade: '2학년', subject: '과목', teacher: '프레임 7', file: '7.png', style: 'black' },
+      { id: 'f-8',  grade: '2학년', subject: '과목', teacher: '프레임 8', file: '8.png', style: 'black' },
+      { id: 'f-9',  grade: '2학년', subject: '과목', teacher: '프레임 9', file: '9.png', style: 'black' },
+      { id: 'f-10', grade: '2학년', subject: '과목', teacher: '프레임 10', file: '10.png', style: 'black' },
+      { id: 'f-11', grade: '2학년', subject: '과목', teacher: '프레임 11', file: '11.png', style: 'black' },
+      { id: 'f-12', grade: '3학년', subject: '과목', teacher: '프레임 12', file: '12.png', style: 'black' },
+      { id: 'f-13', grade: '3학년', subject: '과목', teacher: '프레임 13', file: '13.png', style: 'black' },
+      { id: 'f-14', grade: '3학년', subject: '과목', teacher: '프레임 14', file: '14.png', style: 'black' },
+      { id: 'f-15', grade: '3학년', subject: '과목', teacher: '프레임 15', file: '15.png', style: 'black' },
+      { id: 'f-16', grade: '교무센터', subject: '과목', teacher: '프레임 16', file: '16.png', style: 'black' },
+      { id: 'f-17', grade: '교무센터', subject: '과목', teacher: '프레임 17', file: '17.png', style: 'black' },
+      { id: 'plain-black', grade: '무지프레임', subject: '무지', teacher: '블랙 프레임', file: '', style: 'black' },
+      { id: 'plain-white', grade: '무지프레임', subject: '무지', teacher: '화이트 프레임', file: '', style: 'white' }
+    ];
 
     const FILTERS = [
       { id: 'none', label: '원본', css: 'none' },
@@ -693,7 +679,7 @@
     const state = {
       step: 'intro',
       grade: '1학년',
-      selectedFrame: FRAMES[0],
+      selectedFrame: FRAMES.find(f => f.id === 'f-6') || FRAMES[0],
       shots: [],
       pickedIndices: [],
       filter: FILTERS[0],
@@ -702,15 +688,11 @@
       timerId: null,
       remainSec: 180,
       finalDataUrl: '',
-      stream: null,
-      driveFrames: {}
+      stream: null
     };
 
     function getFrameSrc(frame) {
       if (!frame || !frame.file) return '';
-      if (state.driveFrames && state.driveFrames[frame.file]) {
-        return state.driveFrames[frame.file];
-      }
       return frame.file;
     }
 
@@ -1025,30 +1007,31 @@
       });
     }
 
-    // 이미지의 오른쪽 흰 여백을 제외한 실제 프레임 영역의 가로 폭을 계산합니다.
     function getContentWidth(img) {
-      const tmp = document.createElement('canvas');
-      tmp.width = img.width;
-      tmp.height = img.height;
-      const tctx = tmp.getContext('2d');
-      tctx.drawImage(img, 0, 0);
-      const data = tctx.getImageData(0, 0, img.width, 10).data;
+      try {
+        const tmp = document.createElement('canvas');
+        tmp.width = img.width;
+        tmp.height = img.height;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(img, 0, 0);
+        const data = tctx.getImageData(0, 0, img.width, 10).data;
 
-      for (let x = img.width - 1; x >= 0; x--) {
-        const idx = x * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-        if (a > 10 && !(r > 240 && g > 240 && b > 240)) {
-          return x + 1;
+        for (let x = img.width - 1; x >= 0; x--) {
+          const idx = x * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+          if (a > 10 && !(r > 240 && g > 240 && b > 240)) {
+            return x + 1;
+          }
         }
-      }
+      } catch (e) {}
       return img.width;
     }
 
     async function renderFinalCanvas() {
       const canvas = document.getElementById('finalCanvas');
       const ctx = canvas.getContext('2d');
-      const W = canvas.width;  // 722
-      const H = canvas.height; // 1350
+      const W = canvas.width;
+      const H = canvas.height;
       const frame = state.selectedFrame || FRAMES[0];
 
       ctx.clearRect(0, 0, W, H);
@@ -1077,9 +1060,8 @@
         }
       }
 
-      // 투명 PNG 프레임 덮어쓰기 (오른쪽 흰 여백 자동 제거)
       const frameSrc = getFrameSrc(frame);
-      if (frameSrc && frameSrc.startsWith('data:image/png')) {
+      if (frameSrc && frameSrc.toLowerCase().endsWith('.png')) {
         const fImg = await loadImage(frameSrc);
         if (fImg) {
           const cropW = getContentWidth(fImg);
@@ -1087,12 +1069,10 @@
         }
       }
 
-      // 하단 정보 바
       ctx.fillStyle = frame.style === 'white' ? '#111111' : '#ffffff';
       ctx.font = '800 24px "Noto Sans KR", sans-serif';
       ctx.fillText(`${frame.grade} · ${frame.subject} · ${frame.teacher}`, pad, H - 22);
 
-      // 스티커
       ctx.font = '76px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1141,28 +1121,25 @@
       const frame = state.selectedFrame || FRAMES[0];
       const prefix = `${frame.grade}_${frame.subject}_${frame.teacher}`;
 
-      if (window.google && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (!res || !res.ok) {
-              statusEl.textContent = '저장 실패: ' + (res && res.error ? res.error : '알 수 없는 오류');
-              return;
-            }
-            statusEl.textContent = res.warning
-              ? `저장 완료 (${res.warning})`
-              : `저장 완료! (${res.fileName})`;
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({ dataUrl: state.finalDataUrl, prefix })
+        }).then(r => r.json());
 
-            new QRCode(qrBox, { text: res.viewUrl, width: 220, height: 220 });
-            linkEl.href = res.viewUrl;
-            linkEl.style.display = 'inline-block';
-          })
-          .withFailureHandler((err) => {
-            statusEl.textContent = '업로드 오류: ' + (err && err.message ? err.message : err);
-          })
-          .uploadPhoto({ dataUrl: state.finalDataUrl, prefix });
-      } else {
-        statusEl.textContent = 'Apps Script 환경이 아니라서 로컬 미리보기 QR만 표시합니다.';
-        new QRCode(qrBox, { text: 'LOCAL-PREVIEW', width: 220, height: 220 });
+        if (!res || !res.ok) {
+          statusEl.textContent = '저장 실패: ' + (res && res.error ? res.error : '알 수 없는 오류');
+          return;
+        }
+        statusEl.textContent = res.warning
+          ? `저장 완료 (${res.warning})`
+          : `저장 완료! (${res.fileName})`;
+
+        new QRCode(qrBox, { text: res.viewUrl, width: 220, height: 220 });
+        linkEl.href = res.viewUrl;
+        linkEl.style.display = 'inline-block';
+      } catch (err) {
+        statusEl.textContent = '업로드 오류: ' + (err && err.message ? err.message : err);
       }
     }
 
@@ -1179,18 +1156,6 @@
       renderGradeTabs();
       renderFrames();
       renderSelectedPreview();
-
-      if (window.google && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler((map) => {
-            if (map && typeof map === 'object') {
-              state.driveFrames = map;
-              renderFrames();
-              renderSelectedPreview();
-            }
-          })
-          .getDriveFramesBase64();
-      }
     });
   </script>
 </body>
